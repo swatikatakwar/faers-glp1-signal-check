@@ -15,7 +15,7 @@ Not used: INDI, OUTC, RPSR, THER (reason: out of scope—indications, patient ou
 |---|---|---|---|---|---|
 | DEMO | primaryid | Unique ID for a specific report version (concatenation of caseid and caseversion) | text | Primary key in DEMO; foreign key in DRUG and REAC | join key |
 | DEMO | caseid | Unique ID for a patient case across all initial and follow-up versions | text | Groups multiple versions of the same underlying case | dedup |
-| DEMO | caseversion | Sequential version number of the report | integer | Starts at 1 (Initial) and increments (2, 3, ...) on follow-ups | dedup |
+| DEMO | caseversion | Sequential version number of the report | integer | Starts at `1` (Initial) and increments (`2`, `3`, ...). Keep the row with the highest caseversion per caseid (tie-break: latest fda_dt, then largest primaryid). | dedup |
 | DEMO | i_f_code | Initial or Follow-up status code | text | I = Initial report, F = Follow-up report | dedup |
 | DEMO | fda_dt | Date FDA received the report version | text | Format: YYYYMMDD | dedup |
 | DEMO | rept_cod | Code for the type of report submitted | text | EXP (Expedited), PER (Periodic), DIR (Direct), BSR (5-Day) | |
@@ -30,9 +30,11 @@ Not used: INDI, OUTC, RPSR, THER (reason: out of scope—indications, patient ou
 DEMO joins to DRUG and REAC via a one-to-many relationship on primaryid (DEMO.primaryid = DRUG.primaryid and DEMO.primaryid = REAC.primaryid).
 
 ## Known data quality issues
-- Multiple versions of the same case: Follow-up reports create new rows in DEMO with the same caseid but a higher caseversion and new primaryid; failing to keep only the latest version double-counts cases.
-- Unstandardized free-text drugname: Contains misspellings, brand/generic variations, dosage strengths (e.g., "OZEMPIC 0.5 MG"), and non-US trade names, requiring normalization against both drugname and prod_ai.
-- Many-to-many Cartesian explosion on direct join: A single report (primaryid) often lists multiple drugs in DRUG and multiple reactions in REAC; joining DRUG directly to REAC without deduplicating at the (primaryid, drug_class, pt) level artificially inflates drug-event pair counts.
+- Multiple versions of the same case: Follow-up reports create new rows in `DEMO` with the same `caseid` but a higher `caseversion` and new `primaryid`; failing to keep only the latest version double-counts cases.
+- Unstandardized free-text `drugname`: Contains misspellings, brand/generic variations, dosage strengths (e.g., "OZEMPIC 0.5 MG"), and non-US trade names, requiring normalization against both `drugname` and `prod_ai`.
+- One report can list the same drug or the same event several times, and joining DRUG to REAC multiplies rows. Always count DISTINCT primaryid per drug-class × event pair, never rows.
+- Cases withdrawn by the sender appear in FDA's separate deleted-cases list. Noted as a limitation rather than applied in this one-quarter scope.
+
 
 
 
