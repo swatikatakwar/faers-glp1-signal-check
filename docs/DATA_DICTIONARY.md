@@ -29,7 +29,7 @@ Not used: INDI, OUTC, RPSR, THER (reason: out of scope—indications, patient ou
 ## Key relationships
 DEMO joins to DRUG and REAC via a one-to-many relationship on primaryid (DEMO.primaryid = DRUG.primaryid and DEMO.primaryid = REAC.primaryid).
 
-## Known data quality issues (fill what you can; extend later)
+## Known data quality issues
 - Multiple versions of the same case: Follow-up reports create new rows in DEMO with the same caseid but a higher caseversion and new primaryid; failing to keep only the latest version double-counts cases.
 - Unstandardized free-text drugname: Contains misspellings, brand/generic variations, dosage strengths (e.g., "OZEMPIC 0.5 MG"), and non-US trade names, requiring normalization against both drugname and prod_ai.
 - Many-to-many Cartesian explosion on direct join: A single report (primaryid) often lists multiple drugs in DRUG and multiple reactions in REAC; joining DRUG directly to REAC without deduplicating at the (primaryid, drug_class, pt) level artificially inflates drug-event pair counts.
