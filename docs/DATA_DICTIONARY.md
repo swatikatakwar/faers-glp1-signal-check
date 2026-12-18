@@ -5,26 +5,26 @@ Source: FDA FAERS quarterly ASCII extract. Delimiter: `$`. One row per report ve
 ## Tables used
 | Table | File | Rows (approx.) | Grain (one row = ...) | Used for |
 |---|---|---|---|---|
-| DEMO | DEMO25Q1.txt | 400k | <fill> | case-level info, dedup |
-| DRUG | DRUG25Q1.txt | 2.0M | <fill> | which drugs are in a report |
-| REAC | REAC25Q1.txt | 1.4M | <fill> | adverse events (MedDRA PT) |
+| DEMO | DEMO25Q1.txt | 400k | One submitted report version (unique primaryid) | case-level info, dedup |
+| DRUG | DRUG25Q1.txt | 2.0M | One drug recorded within a report version (primaryid + drug_seq) | which drugs are in a report |
+| REAC | REAC25Q1.txt | 1.4M | One adverse event Preferred Term within a report version | adverse events (MedDRA PT) |
 Not used: INDI, OUTC, RPSR, THER (reason: out of scope—indications, patient outcomes, report sources, and therapy start/stop dates are not required for class-level PRR/ROR signal calculation).
 
 ## Columns
 | Table | Column | Meaning | Type | Allowed values / notes | Used in project |
 |---|---|---|---|---|---|
-| DEMO | primaryid | <fill> | text | <fill> | join key |
-| DEMO | caseid | | | | |
-| DEMO | caseversion | | | | |
-| DEMO | i_f_code | | | | |
-| DEMO | fda_dt | | | format? | |
-| DEMO | rept_cod | | | | |
-| DEMO | age, age_cod, sex | | | | |
-| DRUG | drug_seq | | | | |
-| DRUG | role_cod | | | PS, SS, C, I = ? | |
-| DRUG | drugname | | | free text | |
-| DRUG | prod_ai | | | | |
-| REAC | pt | | | which vocabulary? | |
+| DEMO | primaryid | Unique ID for a specific report version (concatenation of caseid and caseversion) | text | Primary key in DEMO; foreign key in DRUG and REAC | join key |
+| DEMO | caseid | Unique ID for a patient case across all initial and follow-up versions | text | Groups multiple versions of the same underlying case | dedup |
+| DEMO | caseversion | Sequential version number of the report | integer | Starts at 1 (Initial) and increments (2, 3, ...) on follow-ups | dedup |
+| DEMO | i_f_code | Initial or Follow-up status code | text | I = Initial report, F = Follow-up report | dedup |
+| DEMO | fda_dt | Date FDA received the report version | text | Format: YYYYMMDD | dedup |
+| DEMO | rept_cod | Code for the type of report submitted | text | EXP (Expedited), PER (Periodic), DIR (Direct), BSR (5-Day) | |
+| DEMO | age, age_cod, sex | Patient age value, age unit code, and sex | text | age_cod: YR, MON, WK, DY, HR, DEC; sex: M, F, UNK | |
+| DRUG | drug_seq | Sequence number uniquely identifying a drug entry within a single report | integer | 1, 2, 3... used with primaryid as composite key | |
+| DRUG | role_cod | Reporter's characterization of the drug's role in the adverse event | text | PS = Primary Suspect, SS = Secondary Suspect, C = Concomitant, I = Interacting | filter |
+| DRUG | drugname | Name of the medicinal product as reported | text | Unstandardized free text (contains brand names, typos, dosages, and routes) | filter |
+| DRUG | prod_ai | FDA-standardized active ingredient name | text | Standardized substance name; may be blank for unmapped or foreign products | filter |
+| REAC | pt | Adverse event Preferred Term | text | Standardized medical terminology from the MedDRA vocabulary | signal calc |
 
 ## Key relationships
 DEMO joins to DRUG and REAC via a one-to-many relationship on primaryid (DEMO.primaryid = DRUG.primaryid and DEMO.primaryid = REAC.primaryid).
@@ -33,3 +33,6 @@ DEMO joins to DRUG and REAC via a one-to-many relationship on primaryid (DEMO.pr
 - Multiple versions of the same case: Follow-up reports create new rows in DEMO with the same caseid but a higher caseversion and new primaryid; failing to keep only the latest version double-counts cases.
 - Unstandardized free-text drugname: Contains misspellings, brand/generic variations, dosage strengths (e.g., "OZEMPIC 0.5 MG"), and non-US trade names, requiring normalization against both drugname and prod_ai.
 - Many-to-many Cartesian explosion on direct join: A single report (primaryid) often lists multiple drugs in DRUG and multiple reactions in REAC; joining DRUG directly to REAC without deduplicating at the (primaryid, drug_class, pt) level artificially inflates drug-event pair counts.
+
+
+
