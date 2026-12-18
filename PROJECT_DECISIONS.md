@@ -1,1 +1,2 @@
 D1: Build pipeline on 2025 Q1 first; extend to Q2-Q4 only if time allows.
+D2: Exclude fixed-ratio insulin/GLP-1 combination products (Soliqua, Xultophy) to prevent insulin-related adverse events from confounding GLP-1 signal detection.

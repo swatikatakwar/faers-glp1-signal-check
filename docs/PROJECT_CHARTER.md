@@ -14,14 +14,17 @@ for GLP-1 drugs compared with all other drugs. Flagging these disproportionate p
 
 ## 3. Scope
 - Data: FDA FAERS quarterly ASCII files, 2025 Q1 (extend to Q2-Q4 if time allows)
-- Drug class: GLP-1 receptor agonists (and dual GIP/GLP-1 agonist), mapped across generic and brand names: semaglutide (Ozempic, Wegovy, Rybelsus), tirzepatide (Mounjaro, Zepbound), liraglutide (Victoza, Saxenda), dulaglutide (Trulicity), exenatide (Byetta, Bydureon), and lixisenatide (Adlyxin).
+- Drug class: GLP-1 receptor agonists, mapped across generic ingredients and brand names: semaglutide (Ozempic, Wegovy, Rybelsus), tirzepatide (Mounjaro, Zepbound), liraglutide (Victoza, Saxenda), dulaglutide (Trulicity), exenatide (Byetta, Bydureon), and lixisenatide (Adlyxin).
+- Class notes: Tirzepatide is a dual GIP/GLP-1 agonist, included as part of the incretin-based GLP-1 class. Adlyxin (lixisenatide) was discontinued in the US, so minimal 2025 report volume is expected. Fixed-ratio insulin combination products (Soliqua, Xultophy) are excluded to avoid confounding from insulin-related adverse events.
 - Out of scope: causality assessment, clinical conclusions, dose analysis
 
 ## 4. Method (summary)
-- Python: load, clean, deduplicate cases, normalize drug names
-- SQL Server: build 2x2 tables per drug-event pair; compute PRR and ROR
-- Power BI: dashboard on the SQL results
-- Signal rule: An adverse event is flagged as a signal of disproportionate reporting if it satisfies the Evans et al. (2001) PRR criteria (PRR ≥ 2.0, Yates-corrected chi-square ≥ 4.0, and at least 3 case reports) and shows a statistically significant Reporting Odds Ratio (lower bound of the 95% ROR confidence interval > 1.0 with ≥ 3 cases).
+- Python: load, clean, deduplicate cases, normalize generic and brand drug names.
+- SQL Server: build 2x2 tables per drug-event pair; compute PRR and ROR.
+- Comparator: all reports in the same quarter for drugs outside the GLP-1 list.
+- Chi-square: uncorrected Pearson chi-square (standard convention for Evans criteria).
+- Signal rule: Signal = Evans criteria (PRR ≥ 2, χ² ≥ 4, N ≥ 3) AND ROR 95% CI lower bound > 1 (stricter project rule).
+- Power BI: dashboard on the SQL results.
 
 ## 5. Deliverables
 Cleaned dataset, SQL scripts, Python scripts, data dictionary, cleaning log,
