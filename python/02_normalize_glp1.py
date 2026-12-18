@@ -21,12 +21,15 @@ for ing, pat in PATTERNS.items():
     drug.loc[m, "glp1_ingredient"] = ing
 
 print("Tagged rows BEFORE D2:", drug["glp1_ingredient"].notna().sum())
+drug["glp1_any"] = drug["glp1_ingredient"].notna()
 
 # 2) D2: exclude insulin/GLP-1 combination products
 combo = (drug["dn"].str.contains(r"SOLIQUA|XULTOPHY", regex=True) |
          ((drug["dn"].str.contains("INSULIN") | drug["ai"].str.contains("INSULIN")) &
           drug["glp1_ingredient"].notna()))
 print("Combo rows excluded:", combo.sum())
+drug["is_combo"] = combo
+drug["oos"] = (drug["dn"] + " " + drug["ai"]).str.contains(r"ALBIGLUTIDE|TANZEUM|GLP-?1|AGLP1", regex=True)
 drug.loc[combo, "glp1_ingredient"] = None
 
 # 3) Inspection
