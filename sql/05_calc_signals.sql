@@ -3,9 +3,9 @@ DROP TABLE IF EXISTS dbo.nonclinical_kw;
 CREATE TABLE dbo.nonclinical_kw (kw VARCHAR(60) PRIMARY KEY);
 INSERT INTO dbo.nonclinical_kw VALUES
  ('incorrect dose'),('extra dose'),('dose omission'),('underdose'),('wrong'),
- ('off label'),('product'),('drug ineffective'),('expired'),('incorrect route'),
+ ('off label'),('product '),('drug ineffective'),('expired'),('incorrect route'),
  ('medication error'),('device'),('needle'),('syringe'),('inappropriate schedule'),
- ('intentional product'),('incorrect product'),('circumstance or information');
+ ('intentional product'),('incorrect product'),('circumstance or information'), ('accidental overdose'),('accidental exposure');
 
 DROP TABLE IF EXISTS dbo.pt_signals;
 WITH x AS (
@@ -33,7 +33,7 @@ SELECT pt, a, b, c, d, zero_corrected,
        chi2,
        CASE WHEN a>=3 AND prr>=2 AND chi2>=4 AND EXP(LOG(ror)-1.96*se_ror)>1
             THEN 1 ELSE 0 END AS is_signal,
-       CASE WHEN EXISTS (SELECT 1 FROM dbo.nonclinical_kw k WHERE z.pt LIKE '%'+k.kw+'%')
+       CASE WHEN EXISTS (SELECT 1 FROM dbo.nonclinical_kw k WHERE (z.pt + ' ') LIKE '%'+k.kw+'%')
             THEN 'USE/PRODUCT ISSUE' ELSE 'CLINICAL' END AS pt_type
 INTO dbo.pt_signals
 FROM z;
